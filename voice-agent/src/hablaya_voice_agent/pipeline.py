@@ -30,7 +30,7 @@ def load_plugins() -> None:
     Een import blokkeert de event loop (~100 ms per plugin); in het eerste antwoord hoor je dat
     als haperen.
     """
-    for name in ("openai", "elevenlabs"):
+    for name in ("openai", "elevenlabs", "deepgram"):
         try:
             importlib.import_module(f"livekit.plugins.{name}")
         except ImportError:
@@ -42,16 +42,38 @@ def select_stt(cfg: VoiceConfig) -> lk_stt.STT:
 
     - `openai` (standaard): gpt-4o-transcribe; niet streamend, daarom zet LiveKit er de VAD voor.
     - `elevenlabs`: Scribe v2 realtime, streamend. Taal volgens `VOICE_STT_TAAL`.
+    - `deepgram`: nova-3, streamend. Taal volgens `VOICE_STT_DEEPGRAM_TAAL` (standaard `multi`).
 
-    Ontbreekt de ElevenLabs-sleutel, dan volgt OpenAI (met een waarschuwing).
+    Ontbreekt de sleutel van ElevenLabs of Deepgram, dan volgt OpenAI (met een waarschuwing).
     """
     choice = cfg.VOICE_STT.strip().lower() or "openai"
     language = cfg.VOICE_STT_TAAL.strip().lower() or "auto"
     eleven_key = cfg.ELEVENLABS_API_KEY.get_secret_value()
+    deepgram_key = cfg.DEEPGRAM_API_KEY.get_secret_value()
     openai_key = cfg.OPENAI_API_KEY.get_secret_value()
 
-    if choice not in ("elevenlabs", "openai"):
-        raise ValueError(f"onbekende VOICE_STT {cfg.VOICE_STT!r} (elevenlabs | openai)")
+    if choice not in ("elevenlabs", "openai", "deepgram"):
+        raise ValueError(f"onbekende VOICE_STT {cfg.VOICE_STT!r} (openai | deepgram | elevenlabs)")
+
+    if choice == "deepgram" and not deepgram_key:
+        if not openai_key:
+            raise ValueError("geen spraakherkenning beschikbaar: zet DEEPGRAM_API_KEY of OPENAI_API_KEY")
+        log.warning("select_stt: DEEPGRAM_API_KEY ontbreekt, OpenAI-herkenning wordt gebruikt")
+        choice = "openai"
+
+    if choice == "deepgram":
+        from livekit.plugins import deepgram  # noqa: PLC0415
+
+        dg_language = cfg.VOICE_STT_DEEPGRAM_TAAL.strip().lower() or "multi"
+        log.info("select_stt provider=deepgram model=nova-3 language=%s", dg_language)
+        return deepgram.STT(
+            model="nova-3",
+            language=dg_language,
+            interim_results=True,
+            punctuate=True,
+            smart_format=True,
+            api_key=deepgram_key,
+        )
 
     if choice == "elevenlabs" and not eleven_key:
         if not openai_key:

@@ -395,3 +395,56 @@ def test_config_maria_voice_defaults_to_empty(monkeypatch):
     for name in VoiceConfig.model_fields:
         monkeypatch.delenv(name, raising=False)
     assert VoiceConfig().ELEVENLABS_VOICE_ID_MARIA == ""
+
+
+def test_select_stt_deepgram(monkeypatch):
+    from livekit.plugins import deepgram
+
+    from hablaya_voice_agent.pipeline import select_stt
+
+    seen: dict = {}
+
+    def fake_stt(**kwargs):
+        seen.update(kwargs)
+        return "stt"
+
+    monkeypatch.setattr(deepgram, "STT", fake_stt)
+    for name in VoiceConfig.model_fields:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("VOICE_STT", "deepgram")
+    monkeypatch.setenv("DEEPGRAM_API_KEY", "test")
+
+    select_stt(VoiceConfig())
+    assert seen["model"] == "nova-3"
+    assert seen["language"] == "multi"  # Spaans en Nederlands door elkaar
+
+    seen.clear()
+    monkeypatch.setenv("VOICE_STT_DEEPGRAM_TAAL", "es")
+    select_stt(VoiceConfig())
+    assert seen["language"] == "es"
+
+
+def test_select_stt_deepgram_without_key_falls_back_to_openai(monkeypatch):
+    from livekit.plugins import deepgram, openai
+
+    from hablaya_voice_agent.pipeline import select_stt
+
+    used: list = []
+    monkeypatch.setattr(deepgram, "STT", lambda **kw: used.append("deepgram"))
+    monkeypatch.setattr(openai, "STT", lambda **kw: used.append("openai"))
+    for name in VoiceConfig.model_fields:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("VOICE_STT", "deepgram")
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
+
+    select_stt(VoiceConfig())
+    assert used == ["openai"]
+
+
+def test_config_default_stt_unchanged(monkeypatch):
+    # De proef verandert niets zolang VOICE_STT niet op deepgram staat.
+    for name in VoiceConfig.model_fields:
+        monkeypatch.delenv(name, raising=False)
+    cfg = VoiceConfig()
+    assert cfg.VOICE_STT == "openai"
+    assert cfg.VOICE_STT_DEEPGRAM_TAAL == "multi"

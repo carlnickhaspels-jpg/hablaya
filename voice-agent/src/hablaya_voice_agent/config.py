@@ -22,6 +22,7 @@ class VoiceConfig(BaseSettings):
     # Sleutels en stem.
     OPENAI_API_KEY: SecretStr = SecretStr("")
     ELEVENLABS_API_KEY: SecretStr = SecretStr("")
+    DEEPGRAM_API_KEY: SecretStr = SecretStr("")
     ELEVENLABS_VOICE_ID: str = ""  # stem van Carlos
     ELEVENLABS_VOICE_ID_MARIA: str = ""  # stem van María; leeg = OpenAI-stem "nova" (vrouw)
 
@@ -41,6 +42,9 @@ class VoiceConfig(BaseSettings):
     # Zonder server-VAD rondt de plugin alleen af op een expliciete flush, en die komt in deze opzet niet:
     # dan blijft elke zin "tussentijds" en antwoordt de tutor nooit (iPhone-test 2026-10-18).
     VOICE_STT_STILTE_SECONDEN: float = 1.0
+    # Taal voor Deepgram (alleen bij VOICE_STT=deepgram). `multi` = nova-3 verstaat talen door elkaar
+    # (o.a. Spaans en Nederlands); een vaste code zoals `es` zet hem op één taal (proef 2026-12-15).
+    VOICE_STT_DEEPGRAM_TAAL: str = "multi"
 
     # Stem: elevenlabs | openai. Zonder ElevenLabs-sleutel of ELEVENLABS_VOICE_ID wordt het openai.
     VOICE_TTS: str = "elevenlabs"
