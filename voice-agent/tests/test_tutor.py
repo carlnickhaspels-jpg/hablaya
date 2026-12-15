@@ -10,7 +10,9 @@ import pytest
 from livekit.agents.llm import ChatContext, ChatMessage
 
 from hablaya_voice_agent.agent import (
+    ERROR_LINE,
     INSTRUCTIONS_MESSAGE_ID,
+    ErrorAnnouncer,
     clean_tts_stream,
     clean_tts_text,
     count_consecutive_questions,
@@ -518,3 +520,28 @@ def test_endpointing_follows_settings(monkeypatch):
     monkeypatch.setenv("VOICE_BEURT_MAX_SECONDEN", "2.5")  # terug te zetten via de instelling
     build_session(stt=None, llm=None, tts=None, vad=None, cfg=VoiceConfig())
     assert seen["turn_handling"]["endpointing"]["max_delay"] == 2.5
+
+
+def test_error_announcer_once_per_episode():
+    from types import SimpleNamespace
+
+    said: list[str] = []
+    session = SimpleNamespace(say=lambda text, **kw: said.append(text))
+    now = [100.0]
+    announcer = ErrorAnnouncer(session, clock=lambda: now[0])
+
+    def ev(kind: str, recoverable: bool):
+        return SimpleNamespace(error=SimpleNamespace(type=kind, recoverable=recoverable))
+
+    announcer.on_error(ev("llm_error", True))  # herstelbaar: stil
+    announcer.on_error(ev("stt_error", False))  # niet LLM/TTS: stil
+    assert said == []
+    announcer.on_error(ev("llm_error", False))
+    announcer.on_error(ev("llm_error", False))  # zelfde episode: niet nog eens
+    assert said == [ERROR_LINE]
+    now[0] += 31
+    announcer.on_error(ev("llm_error", False))  # nieuwe episode
+    assert said == [ERROR_LINE, ERROR_LINE]
+    now[0] += 31
+    announcer.on_error(ev("tts_error", False))  # stem stuk: niets uit te spreken
+    assert len(said) == 2

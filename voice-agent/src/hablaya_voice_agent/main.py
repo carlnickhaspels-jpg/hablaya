@@ -17,7 +17,7 @@ import logging
 
 from livekit.agents import AgentServer, JobContext, JobProcess, cli
 
-from hablaya_voice_agent.agent import TutorAgent
+from hablaya_voice_agent.agent import ErrorAnnouncer, TutorAgent
 from hablaya_voice_agent.config import get_voice_config
 from hablaya_voice_agent.metingen import TurnMeter
 from hablaya_voice_agent.pipeline import (
@@ -73,6 +73,7 @@ async def entrypoint(ctx: JobContext) -> None:
     )
     meter = TurnMeter(room=ctx.room.name)
     session.on("conversation_item_added", meter.on_item)
+    session.on("error", ErrorAnnouncer(session).on_error)
 
     # record=False: geen opslag van audio of transcript bij LiveKit (1.x neemt standaard op).
     # Standaard RoomOptions: tekst-transcripties (topic lk.transcription) en het attribuut

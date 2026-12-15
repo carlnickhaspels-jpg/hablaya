@@ -101,3 +101,8 @@
 **Why:** Proef op Railway 15-12: Carl "werkt sneller", geen meldingen van te vroege onderbrekingen; 10 beurten, mediaan 1,95 s (min 1,8, max 3,1); twijfelbeurten ~1,9-2,2 s in plaats van ~2,6 s.
 **What was rejected:** Alleen de Railway-instelling laten staan (valt stil terug op 2,5 als die verdwijnt); lager dan 1,8 (meer kans dat een nadenkende beginner wordt onderbroken; niet getest).
 **Bewust aangepaste testverwachting:** `test_endpointing_follows_settings` verwacht nu 1,8 als standaard en test 2,5 via de instelling.
+
+## 2026-12-15, Melding als de tutor niet kan antwoorden
+**What was decided:** (A) De spraakagent zegt bij een onherstelbare fout van het taalmodel één vaste Nederlandse regel ("Sorry, ik kan je even niet antwoorden door een storing. Probeer het zo nog eens."), via het sessie-event `error` (`ErrorEvent.error.recoverable == False`), hooguit één keer per 30 s en gelogd. Bij een fout van de stem zelf wordt niets uitgesproken. (B) De client toont de bestaande foutbalk "Carlos/María reageert niet. Tik op de microfoon om opnieuw te beginnen." als de tutor langer dan 12 s in "thinking" blijft; de balk verdwijnt zodra de tutor weer praat.
+**Why:** Toen het OpenAI-tegoed op was, gaf elk LLM-verzoek een 429 en hoorden en zagen testers niets; ze dachten dat de app traag was.
+**What was rejected:** Een aparte timer in `livekitVoice.ts` (de schermstatus volstaat); een melding bij elke fout (spam); een gesproken melding bij stemstoring (kan niet, daarvoor dient de client-melding).
