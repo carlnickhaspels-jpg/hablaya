@@ -44,7 +44,8 @@ def load_plugins() -> None:
 def select_stt(cfg: VoiceConfig, vad: Any = None) -> lk_stt.STT:
     """Kies de spraakherkenner met `VOICE_STT`.
 
-    - `openai` (standaard): gpt-4o-transcribe; niet streamend, daarom zet LiveKit er de VAD voor.
+    - `openai` (standaard): model volgens `VOICE_STT_OPENAI_MODEL`, standaard gpt-live-transcribe
+      (streamend, talen uit `VOICE_STT_TALEN`); gpt-4o-transcribe staat er niet-streamend achter de VAD.
     - `elevenlabs`: Scribe v2 realtime, streamend. Taal volgens `VOICE_STT_TAAL`.
     - `deepgram`: nova-3, streamend. Taal volgens `VOICE_STT_DEEPGRAM_TAAL` (standaard `multi`).
 
