@@ -76,9 +76,9 @@ class VoiceConfig(BaseSettings):
     # Einde van een beurt: na de laatste spraak wacht de agent minstens MIN en hooguit MAX seconden.
     # MAX geldt als het beurtmodel twijfelt of de leerling klaar is (bij beginners vaak: 11 van 22
     # beurten op 15-12). Lager = sneller antwoord, maar meer kans dat een nadenkende leerling wordt
-    # onderbroken.
+    # onderbroken. 1,8 s sinds 15-12 (was 2,5): Carl "werkt sneller", geen te vroege onderbrekingen.
     VOICE_BEURT_MIN_SECONDEN: float = 0.3
-    VOICE_BEURT_MAX_SECONDEN: float = 2.5
+    VOICE_BEURT_MAX_SECONDEN: float = 1.8
 
     # Railway zet PORT; de HTTP-server van de worker luistert daarop.
     PORT: int = 8081

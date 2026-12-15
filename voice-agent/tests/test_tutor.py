@@ -512,8 +512,9 @@ def test_endpointing_follows_settings(monkeypatch):
     for name in VoiceConfig.model_fields:
         monkeypatch.delenv(name, raising=False)
     build_session(stt=None, llm=None, tts=None, vad=None, cfg=VoiceConfig())
-    assert seen["turn_handling"]["endpointing"] == {"min_delay": 0.3, "max_delay": 2.5}  # ongewijzigd
+    # Standaard sinds 15-12 (Carl): hooguit 1,8 s wachten op het einde van een beurt (was 2,5).
+    assert seen["turn_handling"]["endpointing"] == {"min_delay": 0.3, "max_delay": 1.8}
 
-    monkeypatch.setenv("VOICE_BEURT_MAX_SECONDEN", "1.8")
+    monkeypatch.setenv("VOICE_BEURT_MAX_SECONDEN", "2.5")  # terug te zetten via de instelling
     build_session(stt=None, llm=None, tts=None, vad=None, cfg=VoiceConfig())
-    assert seen["turn_handling"]["endpointing"]["max_delay"] == 1.8
+    assert seen["turn_handling"]["endpointing"]["max_delay"] == 2.5

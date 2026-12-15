@@ -95,3 +95,9 @@
 **Why:** Carl 15-12: "werkt echt heel goed nu". Gemeten na de wissel: meeste beurten 1,8-2,8 s (eerder 1,5-3,2 s met gpt-4o-transcribe, 2,7-3,7 s met Deepgram). In 11 van 22 beurten wachtte de agent de volle 2,5 s omdat het beurtmodel twijfelde; dat is nu de grootste vertraging.
 **What was rejected:** De standaard alleen in Railway laten staan (valt stil terug als die instelling verdwijnt); de wachttijd meteen verlagen (eerst instelbaar maken, dan meten); de kans van het beurtmodel apart loggen (de bestaande `eou_delay_s` van 2,5 s laat al zien hoe vaak het maximum wordt geraakt).
 **Bewust aangepaste testverwachting:** `test_select_stt_openai_default_model_unchanged` verwacht nu gpt-live-transcribe als standaard en test het oude model als keuze.
+
+## 2026-12-15, Wachttijd einde beurt standaard 1,8 s
+**What was decided:** `VOICE_BEURT_MAX_SECONDEN` staat in de code standaard op 1,8 s (was 2,5).
+**Why:** Proef op Railway 15-12: Carl "werkt sneller", geen meldingen van te vroege onderbrekingen; 10 beurten, mediaan 1,95 s (min 1,8, max 3,1); twijfelbeurten ~1,9-2,2 s in plaats van ~2,6 s.
+**What was rejected:** Alleen de Railway-instelling laten staan (valt stil terug op 2,5 als die verdwijnt); lager dan 1,8 (meer kans dat een nadenkende beginner wordt onderbroken; niet getest).
+**Bewust aangepaste testverwachting:** `test_endpointing_follows_settings` verwacht nu 1,8 als standaard en test 2,5 via de instelling.
