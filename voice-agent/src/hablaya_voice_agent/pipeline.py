@@ -250,7 +250,10 @@ def build_session(
         vad=vad,
         turn_handling={
             "turn_detection": turn_detection,
-            "endpointing": {"min_delay": 0.3, "max_delay": 2.5},
+            "endpointing": {
+                "min_delay": cfg.VOICE_BEURT_MIN_SECONDEN,
+                "max_delay": cfg.VOICE_BEURT_MAX_SECONDEN,
+            },
             "interruption": interruption,
             "preemptive_generation": {"enabled": True},
         },

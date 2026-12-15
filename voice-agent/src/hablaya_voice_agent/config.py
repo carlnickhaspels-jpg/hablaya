@@ -45,9 +45,9 @@ class VoiceConfig(BaseSettings):
     # Taal voor Deepgram (alleen bij VOICE_STT=deepgram). `multi` = nova-3 verstaat talen door elkaar
     # (o.a. Spaans en Nederlands); een vaste code zoals `es` zet hem op één taal (proef 2026-12-15).
     VOICE_STT_DEEPGRAM_TAAL: str = "multi"
-    # OpenAI-herkenningsmodel. Standaard gpt-4o-transcribe (bewezen, oktober). gpt-transcribe en
-    # gpt-live-transcribe (streamend) nemen een lijst talen voor gemengde spraak: zie VOICE_STT_TALEN.
-    VOICE_STT_OPENAI_MODEL: str = "gpt-4o-transcribe"
+    # OpenAI-herkenningsmodel. Standaard gpt-live-transcribe (streamend, met talenlijst; Carl 15-12:
+    # "werkt echt heel goed", beurten meestal 1,8-2,8 s). gpt-4o-transcribe (oktober) blijft te kiezen.
+    VOICE_STT_OPENAI_MODEL: str = "gpt-live-transcribe"
     # Komma-gescheiden talen voor gpt-transcribe/gpt-live-transcribe (Carl 15-12: Spaans, Nederlands, Engels).
     VOICE_STT_TALEN: str = "es,nl,en"
 
@@ -72,6 +72,13 @@ class VoiceConfig(BaseSettings):
     VOICE_ONDERBREEK_HERSTEL_SECONDEN: float = 2.0
     # leeg = automatisch | vad | adaptive (ML via LiveKit Inference)
     VOICE_ONDERBREEK_MODUS: str = ""
+
+    # Einde van een beurt: na de laatste spraak wacht de agent minstens MIN en hooguit MAX seconden.
+    # MAX geldt als het beurtmodel twijfelt of de leerling klaar is (bij beginners vaak: 11 van 22
+    # beurten op 15-12). Lager = sneller antwoord, maar meer kans dat een nadenkende leerling wordt
+    # onderbroken.
+    VOICE_BEURT_MIN_SECONDEN: float = 0.3
+    VOICE_BEURT_MAX_SECONDEN: float = 2.5
 
     # Railway zet PORT; de HTTP-server van de worker luistert daarop.
     PORT: int = 8081

@@ -486,5 +486,34 @@ def test_select_stt_openai_default_model_unchanged(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "test")
 
     select_stt(VoiceConfig())
+    # Standaard sinds 15-12 (Carl): gpt-live-transcribe met Spaans, Nederlands en Engels.
+    assert seen["model"] == "gpt-live-transcribe"
+    assert seen["language"] == ["es", "nl", "en"]
+
+    seen.clear()
+    monkeypatch.setenv("VOICE_STT_OPENAI_MODEL", "gpt-4o-transcribe")  # oude model blijft te kiezen
+    select_stt(VoiceConfig())
     assert seen["model"] == "gpt-4o-transcribe"
     assert seen["language"] == "es"
+
+
+def test_endpointing_follows_settings(monkeypatch):
+    import livekit.agents as lk
+
+    from hablaya_voice_agent.pipeline import build_session
+
+    seen: dict = {}
+
+    class FakeSession:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+    monkeypatch.setattr(lk, "AgentSession", FakeSession)
+    for name in VoiceConfig.model_fields:
+        monkeypatch.delenv(name, raising=False)
+    build_session(stt=None, llm=None, tts=None, vad=None, cfg=VoiceConfig())
+    assert seen["turn_handling"]["endpointing"] == {"min_delay": 0.3, "max_delay": 2.5}  # ongewijzigd
+
+    monkeypatch.setenv("VOICE_BEURT_MAX_SECONDEN", "1.8")
+    build_session(stt=None, llm=None, tts=None, vad=None, cfg=VoiceConfig())
+    assert seen["turn_handling"]["endpointing"]["max_delay"] == 1.8
