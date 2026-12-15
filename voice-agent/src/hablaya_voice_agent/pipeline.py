@@ -10,6 +10,8 @@ import importlib
 import logging
 from typing import TYPE_CHECKING, Any
 
+from livekit.agents import NOT_GIVEN
+
 from hablaya_voice_agent.config import VoiceConfig
 
 if TYPE_CHECKING:
@@ -20,6 +22,8 @@ if TYPE_CHECKING:
 log = logging.getLogger("hablaya.voice.pipeline")
 
 OPENAI_STT_MODEL = "gpt-4o-transcribe"
+# Nemen een lijst talen (livekit-plugins-openai 1.8.4: _CONTEXT_HINT_MODELS).
+OPENAI_MULTI_LANGUAGE_MODELS = ("gpt-transcribe", "gpt-live-transcribe")
 OPENAI_TTS_MODEL = "tts-1"
 OPENAI_TTS_VOICE = "nova"
 
@@ -37,7 +41,7 @@ def load_plugins() -> None:
             log.warning("plugin_not_loaded plugin=%s", name)
 
 
-def select_stt(cfg: VoiceConfig) -> lk_stt.STT:
+def select_stt(cfg: VoiceConfig, vad: Any = None) -> lk_stt.STT:
     """Kies de spraakherkenner met `VOICE_STT`.
 
     - `openai` (standaard): gpt-4o-transcribe; niet streamend, daarom zet LiveKit er de VAD voor.
@@ -108,10 +112,16 @@ def select_stt(cfg: VoiceConfig) -> lk_stt.STT:
         raise ValueError("VOICE_STT=openai vraagt om OPENAI_API_KEY")
     from livekit.plugins import openai  # noqa: PLC0415
 
-    log.info("select_stt provider=openai language=%s", language)
+    model = cfg.VOICE_STT_OPENAI_MODEL.strip() or OPENAI_STT_MODEL
+    if model.startswith(OPENAI_MULTI_LANGUAGE_MODELS):
+        # Deze modellen nemen een lijst talen voor gemengde spraak (Spaans met Nederlands/Engels).
+        talen = [t.strip().lower() for t in cfg.VOICE_STT_TALEN.split(",") if t.strip()] or ["es"]
+        log.info("select_stt provider=openai model=%s languages=%s", model, ",".join(talen))
+        return openai.STT(model=model, language=talen, api_key=openai_key, vad=vad if vad is not None else NOT_GIVEN)
+    log.info("select_stt provider=openai model=%s language=%s", model, language)
     if language == "auto":
-        return openai.STT(model=OPENAI_STT_MODEL, detect_language=True, api_key=openai_key)
-    return openai.STT(model=OPENAI_STT_MODEL, language=language, api_key=openai_key)
+        return openai.STT(model=model, detect_language=True, api_key=openai_key)
+    return openai.STT(model=model, language=language, api_key=openai_key)
 
 
 def select_llm(cfg: VoiceConfig) -> lk_llm.LLM:

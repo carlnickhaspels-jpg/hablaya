@@ -99,3 +99,16 @@ Eigen Node `server.js` die `dist/` static serveert + alle `/api/*` routes hostet
 De spraak-flow via LiveKit (WebRTC) laten lopen in plaats van eigen MediaRecorder + client-VAD + `<audio>`-afspelen: Python-agent `voice-agent/` (overgenomen uit falcon-platform-live/apps/voice-agent) en de testpagina `/voice-test`. Eerste iPhone-test 2026-10-18: Maria hoorbaar, 4 beurten zonder fouten, 3,6–4,2 s van einde spraak tot eerste geluid (nog op OpenAI-STT/TTS, zonder ElevenLabs).
 
 **Note for next time:** Op iOS kun je een open microfoon (getUserMedia) en afspelen via een `<audio>`-element niet betrouwbaar combineren in een PWA. Ga voor handsfree spraak meteen naar WebRTC (LiveKit), dat microfoon, echo-onderdrukking en geluidsweg samen regelt. Test iOS-audio altijd op een echte iPhone en vraag bij een geslaagde test eerst of de iPhone niet nog een oude, opgeslagen versie van de app draait ("Force Update Now" in Profiel).
+
+---
+
+## Spraakherkenning kiest de verkeerde taal (Nederlandse leerling die Spaans spreekt)
+**What didn't work:**
+- ElevenLabs Scribe met `auto`: Bulgaarse tekst (18-10)
+- ElevenLabs Scribe met Spaans + Nederlands als extra taal: Spaans werd als Nederlands opgeschreven (18-10)
+- Deepgram nova-3 met `multi` (55 talen door elkaar): Arabische tekens en slecht verstaan (15-12), al was het verstaan zelf snel (0,3 s)
+
+**What worked:**
+OpenAI gpt-4o-transcribe met vaste taal `es` (18-10: "snel en verstaat me goed"). Proef 15-12: gpt-live-transcribe met een expliciete talenlijst es,nl,en (nog niet beoordeeld).
+
+**Note for next time:** Een leerling met een Nederlands accent die Spaans oefent is het lastigste geval voor automatische taaldetectie. Kies nooit "alle talen" maar geef de talen expliciet op, als harde lijst en niet als voorkeur. Test elke herkenner eerst met Carl op de iPhone voordat hij de standaard wordt. Het verstaan is niet de grootste vertraging; het wachten tot de leerling klaar is (endpointing, ~2,5 s) wel.

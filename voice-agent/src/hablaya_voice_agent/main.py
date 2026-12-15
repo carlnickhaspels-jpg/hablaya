@@ -65,7 +65,7 @@ async def entrypoint(ctx: JobContext) -> None:
     )
 
     session = build_session(
-        stt=select_stt(cfg),
+        stt=select_stt(cfg, vad=ctx.proc.userdata["vad"]),
         llm=select_llm(cfg),
         tts=select_tts(cfg, meta.tutor),
         vad=ctx.proc.userdata["vad"],

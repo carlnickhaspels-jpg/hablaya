@@ -448,3 +448,43 @@ def test_config_default_stt_unchanged(monkeypatch):
     cfg = VoiceConfig()
     assert cfg.VOICE_STT == "openai"
     assert cfg.VOICE_STT_DEEPGRAM_TAAL == "multi"
+
+
+def test_select_stt_openai_live_transcribe_three_languages(monkeypatch):
+    from livekit.plugins import openai
+
+    from hablaya_voice_agent.pipeline import select_stt
+
+    seen: dict = {}
+
+    def fake_stt(**kwargs):
+        seen.update(kwargs)
+        return "stt"
+
+    monkeypatch.setattr(openai, "STT", fake_stt)
+    for name in VoiceConfig.model_fields:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
+    monkeypatch.setenv("VOICE_STT_OPENAI_MODEL", "gpt-live-transcribe")
+
+    marker = object()
+    select_stt(VoiceConfig(), vad=marker)
+    assert seen["model"] == "gpt-live-transcribe"
+    assert seen["language"] == ["es", "nl", "en"]  # Carl 15-12: Spaans, Nederlands, Engels
+    assert seen["vad"] is marker  # de al geladen silero-VAD, geen extra dienst
+
+
+def test_select_stt_openai_default_model_unchanged(monkeypatch):
+    from livekit.plugins import openai
+
+    from hablaya_voice_agent.pipeline import select_stt
+
+    seen: dict = {}
+    monkeypatch.setattr(openai, "STT", lambda **kw: seen.update(kw))
+    for name in VoiceConfig.model_fields:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
+
+    select_stt(VoiceConfig())
+    assert seen["model"] == "gpt-4o-transcribe"
+    assert seen["language"] == "es"

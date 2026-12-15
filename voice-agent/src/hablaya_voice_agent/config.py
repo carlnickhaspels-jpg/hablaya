@@ -45,6 +45,11 @@ class VoiceConfig(BaseSettings):
     # Taal voor Deepgram (alleen bij VOICE_STT=deepgram). `multi` = nova-3 verstaat talen door elkaar
     # (o.a. Spaans en Nederlands); een vaste code zoals `es` zet hem op één taal (proef 2026-12-15).
     VOICE_STT_DEEPGRAM_TAAL: str = "multi"
+    # OpenAI-herkenningsmodel. Standaard gpt-4o-transcribe (bewezen, oktober). gpt-transcribe en
+    # gpt-live-transcribe (streamend) nemen een lijst talen voor gemengde spraak: zie VOICE_STT_TALEN.
+    VOICE_STT_OPENAI_MODEL: str = "gpt-4o-transcribe"
+    # Komma-gescheiden talen voor gpt-transcribe/gpt-live-transcribe (Carl 15-12: Spaans, Nederlands, Engels).
+    VOICE_STT_TALEN: str = "es,nl,en"
 
     # Stem: elevenlabs | openai. Zonder ElevenLabs-sleutel of ELEVENLABS_VOICE_ID wordt het openai.
     VOICE_TTS: str = "elevenlabs"
