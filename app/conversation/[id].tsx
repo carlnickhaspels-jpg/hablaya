@@ -214,6 +214,20 @@ export default function ConversationScreen() {
   const [textInputValue, setTextInputValue] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Watchdog: if the tutor stays in "thinking" for more than 12 s (e.g. the LLM is failing),
+  // tell the user instead of staying silent. Cleared as soon as the tutor speaks again.
+  useEffect(() => {
+    const stalledMessage = `${tutorName} reageert niet. Tik op de microfoon om opnieuw te beginnen.`;
+    if (state === 'thinking') {
+      const timer = setTimeout(() => setErrorMessage(stalledMessage), 12000);
+      return () => clearTimeout(timer);
+    }
+    if (state === 'speaking') {
+      setErrorMessage((current) => (current === stalledMessage ? null : current));
+    }
+    return undefined;
+  }, [state, tutorName]);
+
   // Tap-to-translate, improve, and hint UI state
   const [translateText, setTranslateText] = useState<string | null>(null);
   const [translateContext, setTranslateContext] = useState<string | undefined>(undefined);

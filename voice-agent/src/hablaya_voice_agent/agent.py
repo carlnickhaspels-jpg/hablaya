@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 from collections.abc import AsyncIterable, AsyncIterator, Iterable
 from typing import TYPE_CHECKING
 
@@ -146,6 +147,43 @@ def with_question_counter(chat_ctx: ChatContext) -> ChatContext:
     else:
         ctx.items.append(ChatMessage(role="system", content=[suffix.strip()]))
     return ctx
+
+
+# ── Melding als de tutor niet kan antwoorden ──────────────────────────────────────────────
+ERROR_LINE = "Sorry, ik kan je even niet antwoorden door een storing. Probeer het zo nog eens."
+ERROR_LINE_MIN_INTERVAL_S = 30.0
+
+
+class ErrorAnnouncer:
+    """Zegt één vaste regel bij een onherstelbare fout van het taalmodel of de stem.
+
+    Aangesloten op het sessie-event `error` (`ErrorEvent.error.recoverable`). Hooguit één keer
+    per `ERROR_LINE_MIN_INTERVAL_S`, zodat een reeks mislukte beurten niet tot een stortvloed
+    van meldingen leidt. Faalt de stem zelf, dan lukt het uitspreken niet; de client toont
+    dan na 12 s zelf een melding.
+    """
+
+    def __init__(self, session: object, clock=time.monotonic) -> None:
+        self._session = session
+        self._clock = clock
+        self._last: float | None = None
+
+    def on_error(self, ev: object) -> None:
+        err = getattr(ev, "error", None)
+        kind = getattr(err, "type", None)
+        log.error("session_error type=%s recoverable=%s", kind, getattr(err, "recoverable", None))
+        if kind not in ("llm_error", "tts_error") or getattr(err, "recoverable", True):
+            return
+        now = self._clock()
+        if self._last is not None and now - self._last < ERROR_LINE_MIN_INTERVAL_S:
+            return
+        self._last = now
+        if kind == "tts_error":
+            return  # de stem zelf is stuk; uitspreken kan niet
+        try:
+            self._session.say(ERROR_LINE, allow_interruptions=False)
+        except Exception:
+            log.error("error_line_failed", exc_info=True)
 
 
 class TutorAgent(Agent):
