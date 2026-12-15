@@ -26,10 +26,10 @@ class VoiceConfig(BaseSettings):
     ELEVENLABS_VOICE_ID: str = ""  # stem van Carlos
     ELEVENLABS_VOICE_ID_MARIA: str = ""  # stem van María; leeg = OpenAI-stem "nova" (vrouw)
 
-    # Spraakherkenning: openai (gpt-4o-transcribe, achter de VAD) | elevenlabs (Scribe v2 realtime).
-    # Standaard openai: ElevenLabs Scribe gokte bij "auto" Bulgaars en vertaalde met Nederlands als
-    # extra taal het Spaans van de leerling naar het Nederlands (iPhone-tests 2026-10-18). OpenAI
-    # verstond Carl goed en snel genoeg (1,5-3,2 s per beurt met de ElevenLabs-stem).
+    # Spraakherkenning: openai (model uit VOICE_STT_OPENAI_MODEL, standaard gpt-live-transcribe) |
+    # elevenlabs (Scribe v2 realtime) | deepgram (nova-3). Standaard openai. ElevenLabs Scribe gokte bij
+    # "auto" Bulgaars en vertaalde met Nederlands als extra taal het Spaans van de leerling naar het
+    # Nederlands (iPhone-tests 2026-10-18); Deepgram `multi` gaf Arabische tekens (2026-12-15). Zie ERRORS.md.
     VOICE_STT: str = "openai"
     # Hoofdtaal van de herkenner. `auto` liet ElevenLabs zelf raden en gaf bij korte zinnen met een
     # Nederlands accent soms Bulgaars (iPhone-test 2026-10-18). Daarom vast Spaans, met de talen uit

@@ -5,8 +5,9 @@ overgenomen uit de bewezen Falcon-agent, zonder alles wat Falcon-specifiek is. D
 praat Spaans; de tutor antwoordt in het Spaans en corrigeert en legt uit in het Nederlands.
 Het gedrag van de tutor (prompt, niveau, scenario, lesmodus) komt uit `server.js`.
 
-Keten: spraakherkenning (ElevenLabs, vangnet OpenAI) -> taalmodel (OpenAI gpt-4o-mini)
--> stem (ElevenLabs, vangnet OpenAI tts-1 "nova").
+Keten: spraakherkenning (standaard OpenAI gpt-live-transcribe met talen es,nl,en; Deepgram en
+ElevenLabs zijn te kiezen maar na tests afgewezen, zie ERRORS.md) -> taalmodel (OpenAI gpt-4o-mini)
+-> stem (ElevenLabs pcm_24000, per tutor een eigen stem; vangnet OpenAI tts-1 "nova").
 
 ## Waarschuwing: gebruik een apart LiveKit Cloud-project
 
@@ -21,18 +22,29 @@ server dat per ruimte expliciet vraagt.
 Verplicht: `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (leest LiveKit zelf),
 `OPENAI_API_KEY`.
 
-Voor de ElevenLabs-stem en -herkenning: `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`.
-Ontbreekt een van de twee, dan gebruikt de werker OpenAI (met een waarschuwing in het log).
+Voor de ElevenLabs-stem: `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` (Carlos) en
+`ELEVENLABS_VOICE_ID_MARIA` (María). Ontbreekt de sleutel of de stem-ID, dan gebruikt de werker de
+OpenAI-stem "nova" (met een waarschuwing in het log); María krijgt nooit de stem van Carlos.
+`DEEPGRAM_API_KEY` is alleen nodig bij `VOICE_STT=deepgram`.
 
-Keuzes (met standaardwaarde): `VOICE_STT` (`elevenlabs`), `VOICE_STT_TAAL` (`auto`),
-`VOICE_TTS` (`elevenlabs`), `VOICE_TTS_ELEVENLABS_MODEL` (`eleven_v4_turbo`),
-`VOICE_LLM_MODEL` (`gpt-4o-mini`), `VOICE_LLM_TEMPERATURE` (`0.8`), `VOICE_LLM_MAX_TOKENS` (`250`),
-`VOICE_ONDERBREEK_WOORDEN` (`2`), `VOICE_ONDERBREEK_SECONDEN` (`0.8`),
-`VOICE_ONDERBREEK_HERSTEL_SECONDEN` (`2.0`), `VOICE_ONDERBREEK_MODUS` (leeg), `PORT` (`8081`).
+Keuzes (met standaardwaarde, zoals in `config.py`):
 
-`VOICE_STT_TAAL=auto`: de ElevenLabs-herkenner bepaalt de taal zelf, omdat de leerling soms
-Nederlandse of Engelse woorden gebruikt en de tutor die moet horen. Een vaste taalcode
-(bijvoorbeeld `es`) is mogelijk, maar dwingt alles naar Spaanse woorden.
+- Spraakherkenning: `VOICE_STT` (`openai`), `VOICE_STT_OPENAI_MODEL` (`gpt-live-transcribe`),
+  `VOICE_STT_TALEN` (`es,nl,en`), `VOICE_STT_TAAL` (`es`; voor ElevenLabs en voor niet-lijstmodellen
+  van OpenAI), `VOICE_STT_EXTRA_TALEN` (`nl`, alleen ElevenLabs), `VOICE_STT_STILTE_SECONDEN` (`1.0`,
+  alleen ElevenLabs), `VOICE_STT_DEEPGRAM_TAAL` (`multi`, alleen Deepgram).
+- Stem: `VOICE_TTS` (`elevenlabs`), `VOICE_TTS_ELEVENLABS_MODEL` (`eleven_v4_turbo`),
+  `VOICE_TTS_ELEVENLABS_FORMAAT` (`pcm_24000`).
+- Taalmodel: `VOICE_LLM_MODEL` (`gpt-4o-mini`), `VOICE_LLM_TEMPERATURE` (`0.8`),
+  `VOICE_LLM_MAX_TOKENS` (`250`).
+- Onderbreken: `VOICE_ONDERBREEK_WOORDEN` (`2`), `VOICE_ONDERBREEK_SECONDEN` (`0.8`),
+  `VOICE_ONDERBREEK_HERSTEL_SECONDEN` (`2.0`), `VOICE_ONDERBREEK_MODUS` (leeg = automatisch).
+- Einde van de beurt: `VOICE_BEURT_MIN_SECONDEN` (`0.3`), `VOICE_BEURT_MAX_SECONDEN` (`1.8`).
+- `PORT` (`8081`; Railway zet die zelf).
+
+Spraakherkenning: bij `gpt-live-transcribe` krijgt OpenAI de lijst uit `VOICE_STT_TALEN`, zodat
+Nederlandse en Engelse woorden van de leerling ook verstaan worden. Een vaste taalcode of `auto`
+via `VOICE_STT_TAAL` werkt alleen voor de andere herkenners; `auto` gaf bij ElevenLabs Bulgaars.
 
 ## Lokaal draaien
 

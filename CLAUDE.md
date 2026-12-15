@@ -11,8 +11,11 @@ Doel en doelgroep: nog in te vullen door Carl.
 ## Stack
 
 - JavaScript/TypeScript; frontend React Native met Expo Router, uitgebracht als web-build (PWA)
-- Eén Node-dienst (`server.js`, `node:http`, geen Express) die de web-build (`dist/`) serveert en alle `/api/*`-routes bevat
-- OpenAI via één `OPENAI_API_KEY`: spraak naar tekst (Whisper), tutor (GPT-4o-mini) en tekst naar spraak (tts-1)
+- Eén Node-dienst (`server.js`, `node:http`, geen Express) die de web-build (`dist/`) serveert en alle `/api/*`-routes bevat, ook `POST /api/livekit/token` (`livekitToken.js`)
+- Tweede Railway-dienst `hablaya-voice-agent` (Python, map `voice-agent/`, LiveKit Agents, LiveKit Cloud): het gespreksscherm praat hiermee via WebRTC. Spraakherkenning: OpenAI `gpt-live-transcribe` (talen es,nl,en); tutor: `gpt-4o-mini`; stem: ElevenLabs (`pcm_24000`, eigen stem per tutor: Carlos en María), met OpenAI "nova" als vangnet
+- De oude route (`/api/transcribe`, `/api/tutor`, `/api/tts` met Whisper en `tts-1`) bestaat nog in `server.js`, maar het gespreksscherm gebruikt hem niet meer
+- Sleutels: `OPENAI_API_KEY` (beide diensten), `LIVEKIT_*` (beide diensten), `ELEVENLABS_*` (spraakagent); de volledige lijst staat in `ARCHITECTURE.md`
+- Tutorkeuze en correctie-intensiteit staan op het toestel van de leerling; de update-melding gebruikt één gedeeld build-id (`scripts/write-build-id.js`)
 - PostgreSQL op Railway, directe `pg`-verbinding; eigen aanmelding met JWT (`auth.js`, bcrypt + jsonwebtoken)
 - Hosting: Railway (`railway.toml`, `nixpacks.toml`)
 - Pakketbeheer: npm
@@ -25,8 +28,9 @@ Doel en doelgroep: nog in te vullen door Carl.
 - Eindgebruikers zijn taalleerders die Spaans oefenen. Houd daar rekening mee bij teksten in de app en bij foutmeldingen.
 - De spraakketen (microfoon, Whisper, tutor, tekst naar spraak) is het hart van de app. Haperingen of traagheid daarin zijn een kritiek probleem, geen klein bugje.
 - Gebruik geen `Alert.alert` met meerdere knoppen; gebruik `PickerModal` of `ConfirmModal` uit `src/components/` (op web doet `Alert.alert` met meerdere knoppen niets).
-- Spraak werkt via tikken om te starten en te stoppen. Voeg geen automatische stemdetectie (VAD) toe; zie `ERRORS.md`.
-- Tekst-naar-spraak blijft `tts-1`, gestreamd via `/api/tts`.
+- Het gesprek loopt handsfree via LiveKit (WebRTC) en de spraakagent in `voice-agent/`; die bepaalt zelf het einde van een beurt (wachttijd 0,3 tot 1,8 seconde). Bouw de eigen opname (MediaRecorder) en eigen stemdetectie in de browser niet terug: op de iPhone bleef het antwoord dan stil, zie `ERRORS.md`.
+- Spraakherkenning blijft OpenAI met een expliciete talenlijst (es,nl,en). Deepgram en ElevenLabs-herkenning zijn getest en afgewezen; zie `ERRORS.md` en `MEMORY.md` voordat je dit wijzigt.
+- De stem blijft ElevenLabs met per tutor een eigen stem; mist die, dan de OpenAI-stem "nova". Een vrouwelijke tutor krijgt nooit de mannenstem. Besluiten staan in `MEMORY.md`.
 - In JSX-tekst echte tekens gebruiken (¡ ¿ á é ñ), geen escape-reeksen.
 - Aanmelden is alleen met uitnodigingscode (private beta).
 
@@ -84,4 +88,3 @@ ALTIJD_BEVROREN:        <wat mag nooit gewijzigd worden, ongeacht project?>
 
 - `app/(tabs)/subscription.tsx` (regel 50 en 61) gebruikt nog `Alert.alert` met meerdere knoppen, terwijl de regel hierboven dat verbiedt. Nog niet aangepast.
 - `package.json` bevat `@supabase/supabase-js` en er bestaat `src/services/supabase.ts`. Of Supabase nog in gebruik is naast de directe `pg`-verbinding is niet vastgesteld.
-- De ingecheckte `CLAUDE.md` op `origin/master` bevat tekst van het project Digitale Operator (Scope TMS), niet van HablaYa. Die moet bij het doorvoeren van dit voorstel worden vervangen.
