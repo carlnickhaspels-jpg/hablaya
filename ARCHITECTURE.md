@@ -168,7 +168,7 @@ Railway auto-deploys on push to master (hablaya service). Build steps from `nixp
 2. `node scripts/write-build-id.js && npx expo export --platform web` → writes the shared build id, outputs to `/dist`
 3. `node server.js` runs the static + API server
 
-The hablaya-voice-agent service is a separate Railway service (root directory `voice-agent/`, Dockerfile); see `voice-agent/README.md`.
+The hablaya-voice-agent service is a separate Railway service, built from the Dockerfile in `voice-agent/` and deployed with `railway up voice-agent --path-as-root --service hablaya-voice-agent` (it is not built automatically from a push to master); see `voice-agent/README.md`.
 
 Build time: ~2-3 minutes from push.
 
