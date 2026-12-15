@@ -55,3 +55,8 @@ src/constants/buildId.generated.json
 # EAS / Google Play credentials — keep these LOCAL, never push
 google-play-service-account.json
 *.keystore
+
+# Lokale hulpbestanden (swarm-geheugen, vectordatabase, reservekopie MCP-instellingen)
+.swarm/
+ruvector.db
+.mcp.json.bak-*
