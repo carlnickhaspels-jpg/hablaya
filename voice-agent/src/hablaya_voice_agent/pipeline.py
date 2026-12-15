@@ -223,6 +223,9 @@ def build_session(
     Onderbreken: de stem stopt pas als de leerling minstens `VOICE_ONDERBREEK_SECONDEN` praat
     EN de herkenner er al `VOICE_ONDERBREEK_WOORDEN` woorden van heeft. Een onderbreking waar
     binnen `VOICE_ONDERBREEK_HERSTEL_SECONDEN` geen woorden op volgen is vals: de stem hervat.
+
+    Einde van de beurt: na de laatste spraak wacht de agent minstens `VOICE_BEURT_MIN_SECONDEN`
+    en hooguit `VOICE_BEURT_MAX_SECONDEN` (standaard 0,3 en 1,8 s).
     """
     from livekit.agents import AgentSession, inference  # noqa: PLC0415
 
